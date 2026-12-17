@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>各國貢品文化配對樂｜台灣・日本・越南</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans TC & Zen Maru Gothic for cute warm vibes -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Zen Maru Gothic"', '"Noto Sans TC"', 'sans-serif'],
+                    },
+                    colors: {
+                        paper: '#FAF5EC',
+                        paperDark: '#F0E6D2',
+                        cinnabar: '#C84B31',
+                        gold: '#D4A017',
+                        jade: '#2D6A4F',
+                        ink: '#3B2F2F',
+                        twRed: '#D94336',
+                        jpIndigo: '#2B4C7E',
+                        vnGold: '#C97A10',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* 米白宣紙質感背景 */
+        body {
+            background-color: #FAF5EC;
+            background-image: 
+                radial-gradient(rgba(212, 160, 23, 0.08) 1px, transparent 1px),
+                radial-gradient(rgba(200, 75, 49, 0.05) 1px, #FAF5EC 1px);
+            background-size: 28px 28px;
+            background-position: 0 0, 14px 14px;
+            color: #3B2F2F;
+            overflow-x: hidden;
+        }
+
+        /* 卡片立體陰影與互動 */
+        .game-card {
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+            box-shadow: 0 4px 0 rgba(59, 47, 47, 0.12), 0 6px 14px rgba(59, 47, 47, 0.06);
+        }
+        .game-card:hover:not(.matched):not(.disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 7px 0 rgba(59, 47, 47, 0.12), 0 10px 20px rgba(59, 47, 47, 0.1);
+        }
+        .game-card:active:not(.matched):not(.disabled) {
+            transform: translateY(1px);
+            box-shadow: 0 2px 0 rgba(59, 47, 47, 0.15);
+        }
+
+        /* 選中狀態 */
+        .game-card.selected {
+            border-color: #D4A017 !important;
+            background-color: #FFFBEB !important;
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 0 0 4px rgba(212, 160, 23, 0.28), 0 8px 18px rgba(212, 160, 23, 0.25);
+        }
+
+        /* 配對成功狀態 */
+        .game-card.matched {
+            border-color: #2D6A4F !important;
+            background-color: #ECFDF5 !important;
+            opacity: 0.88;
+            animation: popCelebrate 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 2px 0 rgba(45, 106, 79, 0.2);
+            cursor: default;
+        }
+
+        /* 配對錯誤搖晃動畫 */
+        .shake {
+            animation: cardShake 0.4s ease-in-out;
+            border-color: #D94336 !important;
+            background-color: #FEF2F2 !important;
+        }
+
+        @keyframes popCelebrate {
+            0% { transform: scale(1); }
+            40% { transform: scale(1.08); }
+            75% { transform: scale(0.97); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes cardShake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-7px) rotate(-1.5deg); }
+            40% { transform: translateX(7px) rotate(1.5deg); }
+            60% { transform: translateX(-5px) rotate(-1deg); }
+            80% { transform: translateX(5px) rotate(1deg); }
+        }
+
+        /* 翻牌記憶模式 3D 翻轉效果 */
+        .memory-card-wrapper {
+            perspective: 1000px;
+        }
+        .memory-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+        .memory-card-wrapper.flipped .memory-card-inner,
+        .memory-card-wrapper.matched .memory-card-inner {
+            transform: rotateY(180deg);
+        }
+        .memory-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 1rem;
+        }
+        .memory-back {
+            background: linear-gradient(135deg, #C84B31 0%, #A93821 100%);
+            background-image: 
+                repeating-linear-gradient(45deg, rgba(255,255,255,0.06) 0px, rgba(255,255,255,0.06) 2px, transparent 2px, transparent 10px),
+                linear-gradient(135deg, #C84B31 0%, #9E321D 100%);
+        }
+        .memory-front {
+            transform: rotateY(180deg);
+        }
+
+        /* 慶祝小視窗淡入上滑 */
+        @keyframes slideUpFade {
+            from { opacity: 0; transform: translateY(14px) scale(0.96); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .toast-enter {
+            animation: slideUpFade 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* 彩帶 Canvas */
+        #confettiCanvas {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 60;
+        }
+
+        /* 自訂捲軸 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F0E6D2;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D4A017;
+            border-radius: 99px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-amber-200">
+
+    <!-- 慶祝彩帶畫布 -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- 頂部節慶裝飾條 -->
+    <div class="h-2 w-full bg-gradient-to-r from-cinnabar via-gold to-jade"></div>
+
+    <!-- 頁首與標題 -->
+    <header class="w-full max-w-6xl mx-auto px-4 pt-5 pb-3">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white/85 backdrop-blur-sm border-2 border-amber-200/80 rounded-3xl p-4 sm:p-5 shadow-sm">
+            <div class="flex items-center gap-3.5">
+                <!-- 可愛燈籠徽章 SVG -->
+                <div class="shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-cinnabar to-red-700 flex items-center justify-center shadow-md border-2 border-amber-300">
+                    <svg viewBox="0 0 64 64" class="w-9 h-9">
+                        <rect x="24" y="6" width="16" height="5" rx="2" fill="#FDE68A"/>
+                        <ellipse cx="32" cy="30" rx="18" ry="20" fill="#EF4444" stroke="#FEF3C7" stroke-width="2"/>
+                        <path d="M22 13 C18 24, 18 36, 22 47" stroke="#FDE68A" stroke-width="1.5" fill="none" opacity="0.6"/>
+                        <path d="M42 13 C46 24, 46 36, 42 47" stroke="#FDE68A" stroke-width="1.5" fill="none" opacity="0.6"/>
+                        <rect x="24" y="48" width="16" height="5" rx="2" fill="#FDE68A"/>
+                        <line x1="32" y1="53" x2="32" y2="61" stroke="#F59E0B" stroke-width="3" stroke-linecap="round"/>
+                        <circle cx="26" cy="27" r="2.2" fill="#3B2F2F"/>
+                        <circle cx="38" cy="27" r="2.2" fill="#3B2F2F"/>
+                        <path d="M28 34 Q32 38 36 34" stroke="#3B2F2F" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+                        <circle cx="21" cy="31" r="2.5" fill="#FCA5A5" opacity="0.8"/>
+                        <circle cx="43" cy="31" r="2.5" fill="#FCA5A5" opacity="0.8"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-black tracking-wide text-ink flex items-center gap-2 flex-wrap">
+                        各國貢品文化配對樂
+                        <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">5–10分鐘</span>
+                    </h1>
+                    <p class="text-xs sm:text-sm text-stone-600 mt-0.5">認識 <span class="font-bold text-twRed">台灣</span>、<span class="font-bold text-jpIndigo">日本</span>、<span class="font-bold text-vnGold">越南</span> 的傳統祭祀貢品與祝福含義！</p>
+                </div>
+            </div>
+
+            <!-- 狀態列與工具按鈕 -->
+            <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+                <div class="flex items-center gap-1.5 bg-paper px-3 py-1.5 rounded-xl border border-amber-200 text-sm font-bold text-ink">
+                    <span>⏱️</span>
+                    <span id="timerDisplay" class="tabular-nums">00:00</span>
+                </div>
+                <div class="flex items-center gap-1.5 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200 text-sm font-bold text-emerald-800">
+                    <span>🎯</span>
+                    <span id="progressDisplay">0 / 8</span>
+                </div>
+                <div class="flex items-center gap-1.5 bg-rose-50 px-3 py-1.5 rounded-xl border border-rose-200 text-sm font-bold text-rose-700" title="嘗試配對次數">
+                    <span>🔄</span>
+                    <span id="attemptsDisplay">0 次</span>
+                </div>
+                <button id="soundToggleBtn" onclick="toggleSound()" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-sm font-bold text-amber-900 transition flex items-center gap-1" title="切換音效">
+                    <span id="soundIcon">🔊</span>
+                    <span class="hidden sm:inline" id="soundText">音效開</span>
+                </button>
+                <button onclick="restartGame()" class="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 border border-stone-300 text-sm font-bold text-stone-700 transition flex items-center gap-1">
+                    <span>↻</span>
+                    <span>重新開始</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 關卡選擇與模式切換列 -->
+        <div class="mt-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <!-- 國家關卡標籤 -->
+            <div class="flex flex-wrap items-center gap-2" id="levelTabs">
+                <button data-level="tw" onclick="selectLevel('tw')" class="level-tab px-4 py-2 rounded-2xl text-sm font-bold border-2 transition flex items-center gap-1.5">
+                    <span>🇹🇼</span> 台灣 <span class="text-xs opacity-75">(8組)</span>
+                </button>
+                <button data-level="jp" onclick="selectLevel('jp')" class="level-tab px-4 py-2 rounded-2xl text-sm font-bold border-2 transition flex items-center gap-1.5">
+                    <span>🇯🇵</span> 日本 <span class="text-xs opacity-75">(4組)</span>
+                </button>
+                <button data-level="vn" onclick="selectLevel('vn')" class="level-tab px-4 py-2 rounded-2xl text-sm font-bold border-2 transition flex items-center gap-1.5">
+                    <span>🇻🇳</span> 越南 <span class="text-xs opacity-75">(4組)</span>
+                </button>
+                <button data-level="all" onclick="selectLevel('all')" class="level-tab px-4 py-2 rounded-2xl text-sm font-bold border-2 transition flex items-center gap-1.5">
+                    <span>🌏</span> 全部綜合 <span class="text-xs opacity-75">(16組)</span>
+                </button>
+            </div>
+
+            <!-- 遊戲模式切換 -->
+            <div class="flex items-center gap-1.5 bg-white/90 p-1 rounded-2xl border-2 border-amber-200 self-start lg:self-auto">
+                <button id="modeDirectBtn" onclick="switchMode('direct')" class="px-3.5 py-1.5 rounded-xl text-sm font-bold transition flex items-center gap-1.5">
+                    <span>🧩</span> 直接配對
+                </button>
+                <button id="modeMemoryBtn" onclick="switchMode('memory')" class="px-3.5 py-1.5 rounded-xl text-sm font-bold transition flex items-center gap-1.5">
+                    <span>🃏</span> 翻牌記憶
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 文化小知識即時提示橫幅（配對成功時更新） -->
+    <div class="w-full max-w-6xl mx-auto px-4 mb-3">
+        <div id="triviaBanner" class="bg-gradient-to-r from-amber-50 via-orange-50 to-amber-50 border-2 border-amber-300/80 rounded-2xl px-4 py-2.5 flex items-center gap-3 shadow-sm min-h-[54px]">
+            <span id="triviaIcon" class="text-2xl shrink-0">💡</span>
+            <p id="triviaText" class="text-sm sm:text-base font-medium text-amber-950 leading-snug">
+                點擊左邊（或上方）的<strong>Q版貢品圖卡</strong>，再點擊對應的<strong>文化含義卡</strong>即可完成配對！
+            </p>
+        </div>
+    </div>
+
+    <!-- 遊戲主舞台 -->
+    <main class="flex-1 w-full max-w-6xl mx-auto px-4 pb-10">
+        <!-- 模式一：直接配對樂（預設） -->
+        <div id="directBoard" class="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-8">
+            <!-- 貢品圖卡區 -->
+            <section>
+                <div class="flex items-center gap-2 mb-3 px-1">
+                    <span class="w-3 h-3 rounded-full bg-cinnabar"></span>
+                    <h2 class="text-base sm:text-lg font-black text-ink">貢品圖卡</h2>
+                    <span class="text-xs text-stone-500 font-medium">（點選一項）</span>
+                </div>
+                <div id="itemsColumn" class="grid grid-cols-2 sm:grid-cols-2 gap-3 sm:gap-3.5">
+                    <!-- JS 動態生成 -->
+                </div>
+            </section>
+
+            <!-- 文化含義區 -->
+            <section>
+                <div class="flex items-center gap-2 mb-3 px-1">
+                    <span class="w-3 h-3 rounded-full bg-jade"></span>
+                    <h2 class="text-base sm:text-lg font-black text-ink">文化含義</h2>
+                    <span class="text-xs text-stone-500 font-medium">（配對意義）</span>
+                </div>
+                <div id="meaningsColumn" class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5">
+                    <!-- JS 動態生成 -->
+                </div>
+            </section>
+        </div>
+
+        <!-- 模式二：翻牌記憶模式 -->
+        <div id="memoryBoard" class="hidden">
+            <div class="mb-3 px-1 flex items-center justify-between">
+                <p class="text-sm font-bold text-stone-600">翻開兩張卡片，找到對應的「貢品圖卡」與「文化含義」！</p>
+            </div>
+            <div id="memoryGrid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-4 gap-3 sm:gap-4">
+                <!-- JS 動態生成 -->
+            </div>
+        </div>
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="w-full border-t border-amber-200/80 bg-white/60 py-3 px-4 text-center text-xs text-stone-500">
+        各國貢品文化配對樂 ・ 內嵌可愛手繪 Q 版 SVG 插圖 ・ 適合國文報告與課堂互動學習
+    </footer>
+
+    <!-- 完成慶祝與完整複習圖鑑 Modal -->
+    <div id="victoryModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-ink/55 backdrop-blur-sm">
+        <div class="bg-paper border-4 border-amber-300 rounded-3xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden toast-enter">
+            <!-- Modal 頁首 -->
+            <div class="bg-gradient-to-r from-cinnabar via-amber-600 to-jade p-5 text-white text-center relative">
+                <h2 class="text-2xl sm:text-3xl font-black tracking-wide">🎉 恭喜完成挑戰！</h2>
+                <p id="victorySubtitle" class="text-sm sm:text-base text-amber-50 mt-1 font-medium">你已經成功掌握這些貢品的文化含義囉！</p>
+                <button onclick="closeVictoryModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center text-white font-bold transition" title="關閉">✕</button>
+            </div>
+
+            <!-- 成績統計 -->
+            <div class="grid grid-cols-3 gap-3 p-4 bg-amber-50/80 border-b border-amber-200">
+                <div class="bg-white rounded-2xl p-3 text-center border border-amber-200 shadow-sm">
+                    <div class="text-xs text-stone-500 font-bold">完成時間</div>
+                    <div id="finalTime" class="text-xl sm:text-2xl font-black text-cinnabar mt-0.5 tabular-nums">00:00</div>
+                </div>
+                <div class="bg-white rounded-2xl p-3 text-center border border-amber-200 shadow-sm">
+                    <div class="text-xs text-stone-500 font-bold">配對正確率</div>
+                    <div id="finalAccuracy" class="text-xl sm:text-2xl font-black text-jade mt-0.5">100%</div>
+                </div>
+                <div class="bg-white rounded-2xl p-3 text-center border border-amber-200 shadow-sm">
+                    <div class="text-xs text-stone-500 font-bold">總嘗試次數</div>
+                    <div id="finalAttempts" class="text-xl sm:text-2xl font-black text-amber-700 mt-0.5">8</div>
+                </div>
+            </div>
+
+            <!-- 完整複習圖鑑區 -->
+            <div class="p-4 sm:p-5 overflow-y-auto flex-1">
+                <h3 class="text-base sm:text-lg font-black text-ink mb-3 flex items-center gap-2">
+                    <span>📖</span> 貢品文化完整複習圖鑑
+                    <span class="text-xs font-medium text-stone-500">（方便報告回顧）</span>
+                </h3>
+                <div id="reviewGallery" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    <!-- JS 動態生成複習卡片 -->
+                </div>
+            </div>
+
+            <!-- Modal 底部按鈕 -->
+            <div class="p-4 bg-white border-t border-amber-200 flex flex-wrap items-center justify-center gap-3">
+                <button onclick="restartGame(); closeVictoryModal();" class="px-5 py-2.5 rounded-2xl bg-cinnabar hover:bg-red-700 text-white font-bold shadow-md transition flex items-center gap-2">
+                    <span>↻</span> 再玩一次
+                </button>
+                <button onclick="playNextLevel()" id="nextLevelBtn" class="px-5 py-2.5 rounded-2xl bg-jade hover:bg-emerald-800 text-white font-bold shadow-md transition flex items-center gap-2">
+                    <span>➡️</span> 挑戰下一關
+                </button>
+                <button onclick="closeVictoryModal()" class="px-5 py-2.5 rounded-2xl bg-stone-200 hover:bg-stone-300 text-stone-700 font-bold transition">
+                    留在畫面
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================
+         * 1. 內嵌 Q 版手繪風格 SVG 插圖庫（100% 獨立不破圖）
+         * ========================================================= */
+        const SVG_ICONS = {
+            // 台灣：蔥（翠綠青蔥綁著小紅繩）
+            scallion: `
+            <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-sm">
+                <circle cx="50" cy="52" r="40" fill="#ECFDF5"/>
+                <!-- 左蔥白 -->
+                <path d="M36 82 Q38 66 34 52" stroke="#F8FAFC" stroke-width="11" stroke-linecap="round" fill="none"/>
+                <path d="M36 82 Q38 66 34 52" stroke="#CBD5E1" stroke-width="1.5" fill="none"/>
+                <!-- 右蔥白 -->
+                <path d="M58 84 Q56 66 56 50" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round" fill="none"/>
+                <path d="M58 84 Q56 66 56 50" stroke="#CBD5E1" stroke-width="1.5" fill="none"/>
+                <!-- 綠蔥葉 -->
+                <path d="M34 54 Q26 30 18 16" stroke="#16A34A" stroke-width="10" stroke-linecap="round" fill="none"/>
+                <path d="M34 54 Q38 28 36 12" stroke="#22C55E" stroke-width="9" stroke-linecap="round" fill="none"/>
+                <path d="M56 52 Q52 28 48 15" stroke="#15803D" stroke-width="10" stroke-linecap="round" fill="none"/>
+                <path d="M56 52 Q68 30 78 18" stroke="#22C55E" stroke-width="10" stroke-linecap="round" fill="none"/>
+                <path d="M46 56 Q46 32 62 12" stroke="#4ADE80" stroke-width="8" stroke-linecap="round" fill="none"/>
+                <!-- 小紅繩蝴蝶結 -->
+                <rect x="28" y="55" width="38" height="7" rx="3.5" fill="#DC2626"/>
+                <path d="M47 58 C38 48, 30 56, 47 60 C64 56, 56 48, 47 58 Z" fill="#EF4444" stroke="#991B1B" stroke-width="1.2"/>
+                <path d="M44 62 L39 71 M50 62 L55 71" stroke="#DC2626" stroke-width="3" stroke-linecap="round"/>
+                <!-- 可愛小臉 -->
+                <circle cx="42" cy="72" r="2" fill="#3B2F2F"/>
+                <circle cx="52" cy="72" r="2" fill="#3B2F2F"/>
+                <path d="M45 75 Q47 77.5 49 75" stroke="#3B2F2F" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+            </svg>`,
+
+            // 台灣：蘋果（紅通通帶葉子與高光）
+            apple: `
+            <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-sm">
+                <circle cx="50" cy="52" r="40" fill="#FEF2F2"/>
+                <!-- 梗與葉子 -->
+                <path d="M50 26 Q52 14 58 12" stroke="#78350F" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+                <path d="M53 21 Q68 12 75 22 Q64 30 53 21 Z" fill="#22C55E" stroke="#15803D" stroke-width="1.8"/>
+                <!-- 蘋果主體 -->
+                <path d="M50 30 C35 20, 18 32, 20 55 C22 76, 36 86, 50 81 C64 86, 78 76, 80 55 C82 32, 65 20, 50 30 Z" fill="#EF4444" stroke="#B91C1C" stroke-width="2.5"/>
+                <!-- 高光 -->
+                <ellipse cx="34" cy="45" rx="6" ry="11" transform="rotate(-18 34 45)" fill="#FCA5A5" opacity="0.65"/>
+                <circle cx="38" cy="36" r="2.5" fill="#FFFFFF" opacity="0.9"/>
+                <!-- 微笑 -->
+                <circle cx="42" cy="56" r="2.8" fill="#3B2F2F"/>
+                <circle cx="58" cy="56" r="2.8" fill="#3B2F2F"/>
+                <path d="M46 63 Q50 67 54 63" stroke="#3B2F2F" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+                <ellipse cx="35" cy="61" rx="4" ry="2.2" fill="#FECACA" opacity="0.8"/>
+                <ellipse cx="65" cy="61" rx="4" ry="2.2" fill="#FECACA" opacity="0.8"/>
+            </svg>`,
+
+            // 台灣：花生（微笑的雙仁帶殼金黃花生）
+            peanut: `
+            <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-sm">
+                <circle cx="50" cy="52" r="40" fill="#FFFBEB"/>
+                <g transform="rotate(-18 50 52)">
+                    <!-- 花生殼 -->
+                    <path d="M50 16 C32 16, 26 30, 32 46 C36 52, 36 56, 31 64 C24 76, 33 88, 50 88 C67 88, 76 76, 69 64 C64 56, 64 52, 68 46 C74 30, 68 16, 50 16 Z" fill="#F5D08A" stroke="#B45309" stroke-width="2.5"/>
+                    <!-- 殼紋理 -->
+                    <path d="M36 28 Q50 32 64 28 M34 40 Q50 44 66 40 M38 56 Q50 58 62 56 M34 72 Q50 76 66 72" stroke="#D97706" stroke-width="1.3" fill="none" opacity="0.45"/>
+                    <!-- 可愛表情 -->
+                    <circle cx="43" cy="36" r="2.6" fill="#3B2F2F"/>
+                    <circle cx="57" cy="36" r="2.6" fill="#3B2F2F"/>
+                    <path d="M47 42 Q50 45.5 53 42" stroke="#3B2F2F" stroke-width="2" stroke-linecap="round" fill="none"/>
+                    <circle cx="38" cy="40" r="3" fill="#FCA5A5" opacity="0.7"/>
+                    <circle cx="62" cy="40" r="3" fill="#FCA5A5" opacity="0.7"/>
+                </g>
+                <!-- 小亮星 -->
+                <path d="M76 26 L78 32 L84 34 L78 36 L76 42 L74 36 L68 34 L74 32 Z" fill="#F59E0B"/>
+            </svg>`,
+
+            // 台灣：鮮花、素果（花瓶小菊花＋柳丁水果盤）
+            flowerFruit: `
+            <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-sm">
+                <circle cx="50" cy="52" r="40" fill="#F0FDF4"/>
+                <!-- 花瓶與菊花（左側） -->
+                <path d="M34 52 L28 32 M34 52 L42 26" stroke="#15803D" stroke-width="3" stroke-linecap="round"/>
+                <!-- 左黃菊 -->
+                <circle cx="26" cy="29" r="9" fill="#FBBF24"/>
+                <circle cx="26" cy="29" r="4" fill="#B45309"/>
+                <!-- 右粉菊 -->
+                <circle cx="43" cy="24" r="10" fill="#F472B6"/>
+                <circle cx="43" cy="24" r="4.5" fill="#FDE047"/>
+                <!-- 花瓶 -->
+                <path d="M26 50 L42 50 L45 78 C45 81, 41 83, 34 83 C27 83, 23 81, 23 78 Z" fill="#BAE6FD" stroke="#0284C7" stroke-width="2"/>
+                <ellipse cx="34" cy="50" rx="8" ry="2.5" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.5"/>
+                <!-- 果盤與柳丁（右側） -->
+                <ellipse cx="69" cy="79" rx="20" ry="5.5" fill="#E2E8F0" stroke="#64748B" stroke-width="1.8"/>
+                <circle cx="62" cy="70" r="9.5" fill="#FB923C" stroke="#C2410C" stroke-width="1.8"/>
+                <circle cx="77" cy="70" r="9.5" fill="#F59E0B" stroke="#B45309" stroke-width="1.8"/>
+                <circle cx="69" cy="59" r="9" fill="#FDBA74" stroke="#EA580C" stroke-width="1.8"/>
+                <circle cx="69" cy="51" r="1.5" fill="#15803D"/>
+                <path d="M69 51 Q74 47 76 52" fill="#22C55E"/>
+            </svg>`,
+
+            // 台灣：麻糬（圓滾滾白白胖胖、灑花生粉與紅白配色）
+            mochi: `
+            <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-sm">
+                <circle cx="50" cy="52" r="40" fill="#FFF7ED"/>
+                <!-- 竹盤 -->
+                <ellipse cx="50" cy="72" rx="36" ry="12" fill="#FDE68A" stroke="#B45309" stroke-width="2.2"/>
+                <!-- 左後粉紅麻糬 -->
+                <ellipse cx="36" cy="57" rx="18" ry="13" fill="#FBCFE8" stroke="#DB2777" stroke-width="2"/>
+                <!-- 右後金黃花生粉麻糬 -->
+                <ellipse cx="64" cy="57" rx="18" ry="13" fill="#FCD34D" stroke="#B45309" stroke-width="2"/>
+                <!-- 前中白麻糬 -->
+                <ellipse cx="50" cy="64" rx="20" ry="14" fill="#FFFFFF" stroke="#D6D3D1" stroke-width="2.2"/>
+                <!-- 花生粉點點 -->
+                <circle cx="43" cy="56" r="1.5" fill="#D97706"/>
+                <circle cx="49" cy="54" r="1.8" fill="#B45309"/>
+                <circle cx="56" cy="56" r="1.4" fill="#D97706"/>
+                <circle cx="61" cy="52" r="1.5" fill="#92400E"/>
+                <!-- 可愛小表情 -->
+                <circle cx="43" cy="65" r="2.2" fill="#3B2F2F"/>
+                <circle cx="57" cy="65" r="2.2" fill="#3B2F2F"/>
+                <path d="M47 69 Q50 72 53 69" stroke="#3B2F2F" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+                <circle cx="38" cy="68" r="2.6" fill="#FCA5A5" opacity="0.7"/>
+                <circle cx="62" cy="68" r="2.6" fill="#FCA5A5" opacity="0.7"/>
+            </svg>`,
+
+            // 台灣：芹菜（清爽翠綠一把芹菜）
+            celery: `
+            <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-sm">
+                <circle cx="50" cy="52" r="40" fill="#ECFDF5"/>
+                <!-- 葉子簇 -->
+                <path d="M24 30 C16 20, 28 12, 36 22 C40 10, 56 10, 58 22 C66 10, 82 18, 72 30 C80 34, 72 44, 60 38 C52 46, 40 44, 34 38 C22 44, 14 36, 24 30 Z" fill="#16A34A" stroke="#14532D" stroke-width="2"/>
+                <!-- 莖 -->
+                <path d="M38 36 L42 82" stroke="#86EFAC" stroke-width="10" stroke-linecap="round"/>
+                <path d="M50 36 L50 84" stroke="#4ADE80" stroke-width="11" stroke-linecap="round"/>
+                <path d="M62 36 L58 82" stroke="#86EFAC" stroke-width="10" stroke-linecap="round"/>
+                <!-- 莖線條 -->
+                <path d="M42 40 L44 76 M50 40 L50 78 M58 40 L56 76" stroke="#15803D" stroke-width="1.3" stroke-linecap="round" opacity="0.5"/>
+                <!-- 綁帶 -->
+                <rect x="36" y="60" width="28" height="7" rx="3" fill="#F59E0B" stroke="#B45309" stroke-width="1.5"/>
+                <!-- 小臉 -->
+                <circle cx="44" cy="50" r="2" fill="#3B2F2F"/>
+                <circle cx="56" cy="50" r="2" fill="#3B2F2F"/>
+                <path d="M47 53 Q50 56 53 53" stroke="#3B2F2F" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+            </svg>`,
+
+            // 台灣：粽子（綠色竹葉包覆、綁棉線的三角形肉粽）
+            zongzi: `
+            <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-sm">
+                <circle cx="50" cy="52" r="40" fill="#F0FDF4"/>
+                <!-- 掛繩 -->
+                <path d="M50 18 Q50 8 42 10" stroke="#A16207" stroke-width="3" stroke-linecap="round" fill="none"/>
+                <!-- 三角粽體 -->
+                <path d="M50 18 L82 72 Q86 80 76 80 L24 80 Q14 80 18 72 Z" fill="#4D7C0F" stroke="#365314" stroke-width="2.5" stroke-linejoin="round"/>
+                <!-- 疊葉紋理 -->
+                <path d="M50 18 L34 80" stroke="#65A30D" stroke-width="2" opacity="0.7"/>
+                <path d="M50 18 L66 80" stroke="#3F6212" stroke-width="2" opacity="0.6"/>
+                <!-- 棉線綁帶 -->
+                <path d="M31 50 L69 50" stroke="#FEF3C7" stroke-width="4" stroke-linecap="round"/>
+                <path d="M23 64 L77 64" stroke="#FEF3C7" stroke-width="3.5" stroke-linecap="round"/>
+                <path d="M48 48 Q58 43 56 53 Q48 52 48 48 Z" fill="#FEF3C7"/>
+                <!-- 可愛小臉 -->
+                <circle cx="42" cy="57" r="2.4" fill="#1F2937"/>
+                <circle cx="58" cy="57" r="2.4" fill="#1F2937"/>
+                <path d="M47 61 Q50 64 53 61" stroke="#1F2937" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+            </svg>`,
+
+            // 台灣：乖乖（經典綠色包裝椰子乖乖餅乾袋）
+            guaiguai: `
+            <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-sm">
+                <circle cx="50" cy="52" r="40" fill="#ECFDF5"/>
+                <!-- 餅乾袋上下鋸齒感 -->
+                <rect x="24" y="16" width="52" height="68" rx="6" fill="#16A34A" stroke="#14532D" stroke-width="2.5"/>
+                <rect x="24" y="16" width="52" height="8" rx="2" fill="#22C55E"/>
+                <rect x="24" y="76" width="52" height="8" rx="2" fill="#15803D"/>
+                <!-- 袋身白底橢圓 -->
+                <ellipse cx="50" cy="48" rx="21" ry="18" fill="#FFFFFF"/>
+                <!-- 大大的乖乖字樣 -->
+                <text x="50" y="54" text-anchor="middle" font-size="18" font-weight="900" fill="#DC2626" font-family="Noto Sans TC, sans-serif">乖乖</text>
+                <!-- 小愛心 -->
+                <path d="M50 72 C46 68, 41 72, 50 78 C59 72, 54 68, 50 72 Z" fill="#FDE047"/>
+                <!-- 小高光 -->
+                <path d="M30 28 L30 70" stroke="#86EFAC" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
+            </svg>`,
+
+            // 日本：米（盛滿晶瑩剔透白米的日式木碗/飯碗）
+            rice: `
+            <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-sm">
+                <circle cx="50" cy="52" r="40" fill="#EFF6FF"/>
+                <!-- 白米堆 -->
+                <path d="M22 50 C22 24, 78 24, 78 50 Z" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+                <!-- 米粒細節 -->
+                <ellipse cx="42" cy="36" rx="3" ry="1.8" transform="rotate(-20 42 36)" fill="#E2E8F0"/>
+                <ellipse cx="58" cy="38" rx="3" ry="1.8" transform="rotate(15 58 38)" fill="#E2E8F0"/>
+                <ellipse cx="50" cy="43" rx="3" ry="1.8" fill="#E2E8F0"/>
+                <!-- 日式木碗 -->
+                <path d="M18 48 L82 48 C82 70, 68 80, 50 80 C32 80, 18 70, 18 48 Z" fill="#B45309" stroke="#78350F" stroke-width="2.5"/>
+                <rect x="38" y="77" width="24" height="7" rx="2" fill="#92400E" stroke="#78350F" stroke-width="2"/>
+                <!-- 碗緣金線 -->
+                <path d="M20 53 L80 53" stroke="#FCD34D" stroke-width="2.5" opacity="0.8"/>
+                <!-- 可愛小臉 -->
+                <circle cx="42" cy="64" r="2.2" fill="#FEF3C7"/>
+                <circle cx="58" cy="64" r="2.2" fill="#FEF3C7"/>
+                <path d="M47 68 Q50 71 53 68" stroke="#FEF3C7" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+            </svg>`,
+
+            // 日本：鹽和水（白色錐形盛鹽小碟與清澈水杯）
+            saltWater: `
+            <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-sm">
+                <circle cx="50" cy="52" r="40" fill="#F0F9FF"/>
+                <!-- 盛鹽小碟（左） -->
+                <path d="M16 68 L48 68 C48 75, 42 78, 32 78 C22 78, 16 75, 16 68 Z" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2"/>
+                <!-- 錐形白鹽 -->
+                <path d="M20 68 L32 38 L44 68 Z" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M32 38 L38 68 L44 68 Z" fill="#F1F5F9"/>
+                <!-- 清澈水杯（右） -->
+                <path d="M58 40 L82 40 L79 74 C79 76, 75 78, 70 78 C65 78, 61 76, 61 74 Z" fill="#FFFFFF" stroke="#64748B" stroke-width="2"/>
+                <!-- 清澈藍水 -->
+                <path d="M60 48 L80 48 L78 72 C78 74, 74 75, 70 75 C66 75, 62 74, 62 72 Z" fill="#7DD3FC" opacity="0.85"/>
+                <ellipse cx="70" cy="48" rx="10" ry="2.5" fill="#BAE6FD"/>
+                <!-- 水滴閃光 -->
+                <circle cx="66" cy="57" r="2" fill="#FFFFFF" opacity="0.8"/>
+            </svg>`,
+
+            // 日本：酒（日式神酒白瓷瓶與小木枡）
+            sake: `
+            <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-sm">
+                <circle cx="50" cy="52" r="40" fill="#FEF2F2"/>
+                <!-- 白瓷神酒瓶（瓶身） -->
+                <path d="M40 34 C38 44, 24 50, 24 68 C24 80, 34 83, 46 83 C58 83, 68 80, 68 68 C68 50, 54 44, 52 34 Z" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2.2"/>
+                <!-- 瓶口 -->
+                <rect x="39" y="26" width="14" height="9" rx="2" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2"/>
+                <!-- 瓶口紅金裝飾紙（口飾り） -->
+                <path d="M46 26 L36 12 L46 18 L56 12 Z" fill="#DC2626"/>
+                <path d="M39 36 Q46 40 53 36" stroke="#DC2626" stroke-width="3" fill="none"/>
+                <!-- 可愛小木枡（右前） -->
+                <rect x="58" y="60" width="26" height="22" rx="2" fill="#FDE68A" stroke="#B45309" stroke-width="2"/>
+                <path d="M60 63 L82 63" stroke="#FEF3C7" stroke-width="3"/>
+                <text x="46" y="67" text-anchor="middle" font-size="13" font-weight="900" fill="#DC2626">祭</text>
+            </svg>`,
+
+            // 日本：產物（裝滿胡蘿蔔、茄子、稻穗的豐收竹籃）
+            produce: `
+            <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-sm">
+                <circle cx="50" cy="52" r="40" fill="#FFFBEB"/>
+                <!-- 稻穗 -->
+                <path d="M26 52 Q20 28 32 16" stroke="#D97706" stroke-width="2.5" fill="none"/>
+                <ellipse cx="26" cy="24" rx="4" ry="2" transform="rotate(-30 26 24)" fill="#FBBF24"/>
+                <ellipse cx="30" cy="18" rx="4" ry="2" transform="rotate(-20 30 18)" fill="#FBBF24"/>
+                <!-- 茄子（紫色） -->
+                <path d="M56 54 C54 34, 68 24, 72 34 C76 44, 68 58, 56 54 Z" fill="#7E22CE" stroke="#581C87" stroke-width="2"/>
+                <path d="M66 28 L74 26 L70 33 Z" fill="#16A34A"/>
+                <!-- 胡蘿蔔（橘色） -->
+                <path d="M40 54 L32 32 L46 32 Z" fill="#F97316" stroke="#C2410C" stroke-width="2" stroke-linejoin="round"/>
+                <path d="M39 32 L36 22 M39 32 L42 22" stroke="#16A34A" stroke-width="2.5" stroke-linecap="round"/>
+                <!-- 蘋果/柿子 -->
+                <circle cx="52" cy="48" r="10" fill="#EF4444" stroke="#B91C1C" stroke-width="1.8"/>
+                <!-- 豐收竹籃 -->
+                <path d="M18 52 L82 52 L74 78 C74 81, 64 83, 50 83 C36 83, 26 81, 26 78 Z" fill="#D97706" stroke="#92400E" stroke-width="2.2"/>
+                <!-- 編織線 -->
+                <path d="M21 62 L79 62 M24 72 L76 72" stroke="#FDE68A" stroke-width="2" opacity="0.7"/>
+                <path d="M36 52 L38 82 M50 52 L50 83 M64 52 L62 82" stroke="#78350F" stroke-width="1.5" opacity="0.5"/>
+            </svg>`,
+
+            // 越南：五果盤（五色熱帶水果高腳盤）
+            fiveFruits: `
+            <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-sm">
+                <circle cx="50" cy="52" r="40" fill="#FEFCE8"/>
+                <!-- 綠色香蕉托底 -->
+                <path d="M20 58 Q50 74 80 58 Q70 76 50 76 Q30 76 20 58 Z" fill="#84CC16" stroke="#4D7C0F" stroke-width="2"/>
+                <!-- 紅火龍果/紅橘 -->
+                <circle cx="34" cy="52" r="11" fill="#EF4444" stroke="#B91C1C" stroke-width="1.8"/>
+                <!-- 黃芒果 -->
+                <ellipse cx="66" cy="52" rx="12" ry="9" transform="rotate(-15 66 52)" fill="#FACC15" stroke="#CA8A04" stroke-width="1.8"/>
+                <!-- 綠釋迦/椰子 -->
+                <circle cx="50" cy="48" r="12" fill="#22C55E" stroke="#15803D" stroke-width="1.8"/>
+                <!-- 頂端金黃佛手柑/橘 -->
+                <circle cx="50" cy="30" r="8" fill="#F97316" stroke="#C2410C" stroke-width="1.8"/>
+                <!-- 高腳盤 -->
+                <path d="M18 66 L82 66 L70 74 L30 74 Z" fill="#FDE68A" stroke="#B45309" stroke-width="2"/>
+                <rect x="44" y="74" width="12" height="8" fill="#F59E0B" stroke="#B45309" stroke-width="1.8"/>
+                <ellipse cx="50" cy="83" rx="20" ry="4" fill="#FDE68A" stroke="#B45309" stroke-width="1.8"/>
+            </svg>`,
+
+            // 越南：糯米飯（鮮紅色木鱉果 Xôi 圓頂糯米飯）
+            stickyRice: `
+            <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-sm">
+                <circle cx="50" cy="52" r="40" fill="#FEF2F2"/>
+                <!-- 綠香蕉葉墊底 -->
+                <ellipse cx="50" cy="68" rx="34" ry="12" fill="#16A34A" stroke="#14532D" stroke-width="2"/>
+                <!-- 鮮紅色圓頂糯米飯 (Xôi gấc) -->
+                <path d="M24 64 C24 30, 76 30, 76 64 Z" fill="#E11D48" stroke="#9F1239" stroke-width="2.2"/>
+                <!-- 米粒光點 -->
+                <circle cx="38" cy="48" r="2.2" fill="#FDA4AF" opacity="0.8"/>
+                <circle cx="50" cy="42" r="2.2" fill="#FDA4AF" opacity="0.8"/>
+                <circle cx="62" cy="48" r="2.2" fill="#FDA4AF" opacity="0.8"/>
+                <circle cx="46" cy="54" r="2" fill="#FFFFFF" opacity="0.45"/>
+                <circle cx="56" cy="56" r="2" fill="#FFFFFF" opacity="0.45"/>
+                <!-- 頂部綠豆泥小花點綴 -->
+                <circle cx="50" cy="36" r="5" fill="#FACC15" stroke="#CA8A04" stroke-width="1.5"/>
+                <!-- 盤子 -->
+                <ellipse cx="50" cy="72" rx="30" ry="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+            </svg>`,
+
+            // 越南：甜湯（透明碗琥珀色湯圓甜湯 Chè）
+            sweetSoup: `
+            <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-sm">
+                <circle cx="50" cy="52" r="40" fill="#FFF7ED"/>
+                <!-- 湯匙 -->
+                <path d="M62 46 L78 22" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/>
+                <!-- 碗底 -->
+                <path d="M20 48 L80 48 C80 72, 66 82, 50 82 C34 82, 20 72, 20 48 Z" fill="#E0F2FE" stroke="#0284C7" stroke-width="2.2" opacity="0.85"/>
+                <!-- 琥珀色甜湯 -->
+                <path d="M23 50 L77 50 C77 69, 64 78, 50 78 C36 78, 23 69, 23 50 Z" fill="#F59E0B" opacity="0.75"/>
+                <ellipse cx="50" cy="50" rx="27" ry="6" fill="#FDE68A" stroke="#D97706" stroke-width="1.5"/>
+                <!-- 白與芋頭色湯圓 -->
+                <circle cx="38" cy="56" r="7" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+                <circle cx="54" cy="52" r="7.5" fill="#D8B4FE" stroke="#9333EA" stroke-width="1.5"/>
+                <circle cx="62" cy="60" r="6.5" fill="#FEF08A" stroke="#CA8A04" stroke-width="1.5"/>
+                <circle cx="46" cy="65" r="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+            </svg>`,
+
+            // 越南：香蕉（飽滿金黃、像雙手捧著一樣的香蕉串）
+            banana: `
+            <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-sm">
+                <circle cx="50" cy="52" r="40" fill="#FEFCE8"/>
+                <!-- 香蕉柄 -->
+                <path d="M50 18 L50 28" stroke="#65A30D" stroke-width="6" stroke-linecap="round"/>
+                <!-- 一串飽滿香蕉 -->
+                <path d="M50 26 C26 30, 14 52, 26 76 C30 82, 34 78, 32 72 C24 54, 34 38, 50 32 Z" fill="#FACC15" stroke="#A16207" stroke-width="2"/>
+                <path d="M50 26 C36 32, 28 54, 40 78 C43 84, 48 80, 46 74 C38 56, 44 40, 50 32 Z" fill="#FDE047" stroke="#A16207" stroke-width="2"/>
+                <path d="M50 26 C64 32, 72 54, 60 78 C57 84, 52 80, 54 74 C62 56, 56 40, 50 32 Z" fill="#FDE047" stroke="#A16207" stroke-width="2"/>
+                <path d="M50 26 C74 30, 86 52, 74 76 C70 82, 66 78, 68 72 C76 54, 66 38, 50 32 Z" fill="#EAB308" stroke="#A16207" stroke-width="2"/>
+                <!-- 可愛小臉在中央 -->
+                <circle cx="44" cy="54" r="2.2" fill="#3B2F2F"/>
+                <circle cx="56" cy="54" r="2.2" fill="#3B2F2F"/>
+                <path d="M47 59 Q50 62 53 59" stroke="#3B2F2F" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+            </svg>`
+        };
+
+        /* =========================================================
+         * 2. 各國貢品資料集（含文化小知識）
+         * ========================================================= */
+        const COUNTRIES = {
+            tw: { name: '台灣', flag: '🇹🇼', badgeClass: 'bg-red-100 text-red-800 border-red-300' },
+            jp: { name: '日本', flag: '🇯🇵', badgeClass: 'bg-blue-100 text-blue-800 border-blue-300' },
+            vn: { name: '越南', flag: '🇻🇳', badgeClass: 'bg-amber-100 text-amber-800 border-amber-300' }
+        };
+
+        const TRIBUTE_DATA = [
+            // 台灣（8組）
+            { id: 'tw-1', country: 'tw', name: '蔥', meaning: '聰明', icon: 'scallion', trivia: '諧音梗！台語的「蔥」與「聰明」音相近，拜蔥祈求思緒清晰、聰明伶俐。' },
+            { id: 'tw-2', country: 'tw', name: '蘋果', meaning: '平安', icon: 'apple', trivia: '蘋果的「蘋」與平安的「平」同音，是最受歡迎的祈福供品之一。' },
+            { id: 'tw-3', country: 'tw', name: '花生', meaning: '好事會發生', icon: 'peanut', trivia: '取「花生」的諧音「發生」，祝福好運連連、好事會發生！' },
+            { id: 'tw-4', country: 'tw', name: '鮮花、素果', meaning: '清淨敬意', icon: 'flowerFruit', trivia: '以芬芳鮮花與當季素果獻神，代表心靈清淨與最誠摯的敬意。' },
+            { id: 'tw-5', country: 'tw', name: '麻糬', meaning: '招財', icon: 'mochi', trivia: '麻糬口感軟Q會「黏」，象徵把錢財與好運緊緊黏回來、財源滾滾。' },
+            { id: 'tw-6', country: 'tw', name: '芹菜', meaning: '勤學', icon: 'celery', trivia: '「芹」與「勤」同音，拜芹菜代表祈願學業勤奮、做事勤勞認真。' },
+            { id: 'tw-7', country: 'tw', name: '粽子', meaning: '考試通過', icon: 'zongzi', trivia: '「包粽」諧音「包中」，考生常搭配包子一起拜，祈求金榜題名！' },
+            { id: 'tw-8', country: 'tw', name: '乖乖', meaning: '保佑順利', icon: 'guaiguai', trivia: '台灣獨特的現代祭祀文化！綠色椰子乖乖放在機台旁，祈求設備「綠燈」乖乖運轉不當機。' },
+
+            // 日本（4組）
+            { id: 'jp-1', country: 'jp', name: '米', meaning: '祈願繁榮', icon: 'rice', trivia: '白米是日本的主食與神明恩賜，神棚供奉白米象徵對豐收與生活繁榮的祈願。' },
+            { id: 'jp-2', country: 'jp', name: '鹽和水', meaning: '生命之源感謝與淨化空間', icon: 'saltWater', trivia: '在日本神道信仰中，水代表生命之源，鹽具有驅邪與淨化空間的力量。' },
+            { id: 'jp-3', country: 'jp', name: '酒', meaning: '對大自然恩賜與人類活動的感謝', icon: 'sake', trivia: '清酒（神酒）結合了稻米、水源與釀酒工藝，象徵對自然與人類辛勤勞動的感謝。' },
+            { id: 'jp-4', country: 'jp', name: '產物', meaning: '對大自然感謝與祈願土地豐饒', icon: 'produce', trivia: '供奉山海蔬果等當季物產，感謝天地滋養並祈願未來土地持續豐饒。' },
+
+            // 越南（4組）
+            { id: 'vn-1', country: 'vn', name: '五果盤', meaning: '五福臨門', icon: 'fiveFruits', trivia: '越南過年必備「Mâm ngũ quả」，以五種不同顏色的水果象徵五行調和與五福臨門。' },
+            { id: 'vn-2', country: 'vn', name: '糯米飯', meaning: '喜氣與好運', icon: 'stickyRice', trivia: '特別是鮮紅色的木鱉果糯米飯（Xôi gấc），色彩喜慶，象徵新的一年吉祥與好運。' },
+            { id: 'vn-3', country: 'vn', name: '甜湯', meaning: '生活甜蜜順利', icon: 'sweetSoup', trivia: '越南傳統甜湯（Chè）常在祭祖時供奉，祈願全家人生活甜甜蜜蜜、萬事順遂。' },
+            { id: 'vn-4', country: 'vn', name: '香蕉', meaning: '團圓、互相包容', icon: 'banana', trivia: '越南祭拜常用向上彎曲的綠黃香蕉串，形狀像雙手向上捧著，象徵家族團圓與互相包容。' }
+        ];
+
+        /* =========================================================
+         * 3. 遊戲狀態管理
+         * ========================================================= */
+        const LEVEL_ORDER = ['tw', 'jp', 'vn', 'all'];
+        let currentLevel = 'tw';       // tw | jp | vn | all
+        let currentMode = 'direct';    // direct | memory
+        let soundEnabled = true;
+
+        let activeItems = [];
+        let matchedIds = new Set();
+        let attempts = 0;
+        let timerSeconds = 0;
+        let timerInterval = null;
+        let gameStarted = false;
+
+        // 直接配對狀態
+        let selectedItemId = null;
+        let selectedMeaningId = null;
+        let isLocking = false;
+
+        // 翻牌記憶狀態
+        let memoryCards = [];
+        let flippedCards = [];
+
+        /* =========================================================
+         * 4. Web Audio API 輕快音效合成（免外部音檔）
+         * ========================================================= */
+        let audioCtx = null;
+        function getAudioCtx() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        function playTone(freq, type = 'sine', duration = 0.14, delay = 0, vol = 0.12) {
+            if (!soundEnabled) return;
+            try {
+                const ctx = getAudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+                gain.gain.setValueAtTime(vol, ctx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(ctx.currentTime + delay);
+                osc.stop(ctx.currentTime + delay + duration);
+            } catch (e) { /* 忽略瀏覽器限制 */ }
+        }
+
+        function playSoundClick() { playTone(520, 'sine', 0.08, 0, 0.08); }
+        function playSoundMatch() {
+            playTone(523.25, 'triangle', 0.12, 0, 0.13);     // C5
+            playTone(659.25, 'triangle', 0.12, 0.08, 0.13);  // E5
+            playTone(783.99, 'triangle', 0.22, 0.16, 0.14);  // G5
+        }
+        function playSoundWrong() {
+            playTone(260, 'sine', 0.12, 0, 0.11);
+            playTone(210, 'sine', 0.16, 0.1, 0.11);
+        }
+        function playSoundVictory() {
+            const notes = [523.25, 659.25, 783.99, 1046.50];
+            notes.forEach((n, i) => playTone(n, 'triangle', 0.25, i * 0.11, 0.14));
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+            document.getElementById('soundText').textContent = soundEnabled ? '音效開' : '已靜音';
+            if (soundEnabled) playSoundClick();
+        }
+
+        /* =========================================================
+         * 5. 計時器與輔助工具
+         * ========================================================= */
+        function shuffle(arr) {
+            const a = [...arr];
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        function formatTime(sec) {
+            const m = String(Math.floor(sec / 60)).padStart(2, '0');
+            const s = String(sec % 60).padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function startTimerIfNeeded() {
+            if (gameStarted) return;
+            gameStarted = true;
+            timerInterval = setInterval(() => {
+                timerSeconds++;
+                document.getElementById('timerDisplay').textContent = formatTime(timerSeconds);
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        function updateStatusUI() {
+            document.getElementById('progressDisplay').textContent = `${matchedIds.size} / ${activeItems.length}`;
+            document.getElementById('attemptsDisplay').textContent = `${attempts} 次`;
+            document.getElementById('timerDisplay').textContent = formatTime(timerSeconds);
+        }
+
+        function showTrivia(icon, htmlText) {
+            const banner = document.getElementById('triviaBanner');
+            document.getElementById('triviaIcon').textContent = icon;
+            document.getElementById('triviaText').innerHTML = htmlText;
+            banner.classList.remove('toast-enter');
+            void banner.offsetWidth; // trigger reflow
+            banner.classList.add('toast-enter');
+        }
+
+        /* =========================================================
+         * 6. 關卡與模式切換
+         * ========================================================= */
+        function selectLevel(level) {
+            playSoundClick();
+            currentLevel = level;
+            updateTabsUI();
+            restartGame();
+        }
+
+        function switchMode(mode) {
+            playSoundClick();
+            currentMode = mode;
+            updateTabsUI();
+            restartGame();
+        }
+
+        function updateTabsUI() {
+            document.querySelectorAll('.level-tab').forEach(btn => {
+                const isActive = btn.dataset.level === currentLevel;
+                if (isActive) {
+                    btn.className = 'level-tab px-4 py-2 rounded-2xl text-sm font-bold border-2 transition flex items-center gap-1.5 bg-cinnabar text-white border-cinnabar shadow-sm';
+                } else {
+                    btn.className = 'level-tab px-4 py-2 rounded-2xl text-sm font-bold border-2 transition flex items-center gap-1.5 bg-white/90 text-ink border-amber-200 hover:border-cinnabar/60';
+                }
+            });
+
+            const directBtn = document.getElementById('modeDirectBtn');
+            const memoryBtn = document.getElementById('modeMemoryBtn');
+            if (currentMode === 'direct') {
+                directBtn.className = 'px-3.5 py-1.5 rounded-xl text-sm font-bold transition flex items-center gap-1.5 bg-jade text-white shadow-sm';
+                memoryBtn.className = 'px-3.5 py-1.5 rounded-xl text-sm font-bold transition flex items-center gap-1.5 text-stone-600 hover:bg-amber-50';
+            } else {
+                memoryBtn.className = 'px-3.5 py-1.5 rounded-xl text-sm font-bold transition flex items-center gap-1.5 bg-jade text-white shadow-sm';
+                directBtn.className = 'px-3.5 py-1.5 rounded-xl text-sm font-bold transition flex items-center gap-1.5 text-stone-600 hover:bg-amber-50';
+            }
+        }
+
+        /* =========================================================
+         * 7. 初始化 / 重新開始遊戲
+         * ========================================================= */
+        function restartGame() {
+            stopTimer();
+            gameStarted = false;
+            timerSeconds = 0;
+            attempts = 0;
+            matchedIds.clear();
+            selectedItemId = null;
+            selectedMeaningId = null;
+            flippedCards = [];
+            isLocking = false;
+
+            if (currentLevel === 'all') {
+                activeItems = [...TRIBUTE_DATA];
+            } else {
+                activeItems = TRIBUTE_DATA.filter(item => item.country === currentLevel);
+            }
+
+            updateStatusUI();
+
+            if (currentMode === 'direct') {
+                document.getElementById('directBoard').classList.remove('hidden');
+                document.getElementById('memoryBoard').classList.add('hidden');
+                showTrivia('💡', '點擊左邊的<strong>Q版貢品圖卡</strong>，再點擊右邊對應的<strong>文化含義卡</strong>即可完成配對！');
+                renderDirectBoard();
+            } else {
+                document.getElementById('directBoard').classList.add('hidden');
+                document.getElementById('memoryBoard').classList.remove('hidden');
+                showTrivia('🃏', '記憶翻牌模式：一次翻開兩張卡片，將<strong>貢品圖卡</strong>與<strong>文化含義</strong>配成一對！');
+                renderMemoryBoard();
+            }
+        }
+
+        /* =========================================================
+         * 8. 渲染模式一：直接配對樂
+         * ========================================================= */
+        function renderDirectBoard() {
+            const itemsCol = document.getElementById('itemsColumn');
+            const meaningsCol = document.getElementById('meaningsColumn');
+            itemsCol.innerHTML = '';
+            meaningsCol.innerHTML = '';
+
+            const shuffledItems = shuffle(activeItems);
+            const shuffledMeanings = shuffle(activeItems);
+
+            shuffledItems.forEach(item => {
+                const c = COUNTRIES[item.country];
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.id = `item-${item.id}`;
+                card.className = 'game-card relative bg-white border-2 border-amber-200 rounded-2xl p-3 flex flex-col items-center justify-center text-center min-h-[145px] sm:min-h-[160px] focus:outline-none';
+                card.innerHTML = `
+                    <span class="absolute top-2 left-2 text-xs px-2 py-0.5 rounded-full border font-bold ${c.badgeClass}">${c.flag} ${c.name}</span>
+                    <span class="match-check hidden absolute top-2 right-2 w-6 h-6 rounded-full bg-jade text-white text-xs font-black flex items-center justify-center shadow">✓</span>
+                    <div class="w-20 h-20 sm:w-24 sm:h-24 mt-4">${SVG_ICONS[item.icon]}</div>
+                    <div class="mt-1.5 text-base sm:text-lg font-black text-ink">${item.name}</div>
+                `;
+                card.onclick = () => onDirectCardClick('item', item.id);
+                itemsCol.appendChild(card);
+            });
+
+            shuffledMeanings.forEach(item => {
+                const c = COUNTRIES[item.country];
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.id = `meaning-${item.id}`;
+                card.className = 'game-card relative bg-white border-2 border-amber-200 rounded-2xl p-4 flex flex-col items-center justify-center text-center min-h-[96px] sm:min-h-[115px] focus:outline-none';
+                card.innerHTML = `
+                    <span class="absolute top-2 left-2 text-xs opacity-70 font-bold">${c.flag}</span>
+                    <span class="match-check hidden absolute top-2 right-2 w-6 h-6 rounded-full bg-jade text-white text-xs font-black flex items-center justify-center shadow">✓</span>
+                    <div class="text-base sm:text-lg font-bold text-ink leading-snug px-2">${item.meaning}</div>
+                `;
+                card.onclick = () => onDirectCardClick('meaning', item.id);
+                meaningsCol.appendChild(card);
+            });
+        }
+
+        function onDirectCardClick(type, id) {
+            if (isLocking || matchedIds.has(id)) return;
+            startTimerIfNeeded();
+            playSoundClick();
+
+            if (type === 'item') {
+                if (selectedItemId) {
+                    document.getElementById(`item-${selectedItemId}`)?.classList.remove('selected');
+                }
+                selectedItemId = (selectedItemId === id) ? null : id;
+                if (selectedItemId) {
+                    document.getElementById(`item-${selectedItemId}`)?.classList.add('selected');
+                }
+            } else {
+                if (selectedMeaningId) {
+                    document.getElementById(`meaning-${selectedMeaningId}`)?.classList.remove('selected');
+                }
+                selectedMeaningId = (selectedMeaningId === id) ? null : id;
+                if (selectedMeaningId) {
+                    document.getElementById(`meaning-${selectedMeaningId}`)?.classList.add('selected');
+                }
+            }
+
+            // 如果兩邊都選了，進行比對
+            if (selectedItemId && selectedMeaningId) {
+                isLocking = true;
+                attempts++;
+                const itemEl = document.getElementById(`item-${selectedItemId}`);
+                const meaningEl = document.getElementById(`meaning-${selectedMeaningId}`);
+
+                if (selectedItemId === selectedMeaningId) {
+                    // 配對成功
+                    const data = activeItems.find(x => x.id === selectedItemId);
+                    matchedIds.add(selectedItemId);
+                    playSoundMatch();
+
+                    itemEl.classList.remove('selected');
+                    meaningEl.classList.remove('selected');
+                    itemEl.classList.add('matched');
+                    meaningEl.classList.add('matched');
+                    itemEl.querySelector('.match-check').classList.remove('hidden');
+                    meaningEl.querySelector('.match-check').classList.remove('hidden');
+
+                    showTrivia('✨', `<strong>${COUNTRIES[data.country].flag} ${data.name} ↔ ${data.meaning}</strong>：${data.trivia}`);
+
+                    selectedItemId = null;
+                    selectedMeaningId = null;
+                    isLocking = false;
+                    updateStatusUI();
+                    checkVictory();
+                } else {
+                    // 配對失敗
+                    playSoundWrong();
+                    itemEl.classList.add('shake');
+                    meaningEl.classList.add('shake');
+                    showTrivia('😅', '哎呀，這兩個好像不是一對喔～再試試看！');
+                    updateStatusUI();
+
+                    setTimeout(() => {
+                        itemEl.classList.remove('shake', 'selected');
+                        meaningEl.classList.remove('shake', 'selected');
+                        selectedItemId = null;
+                        selectedMeaningId = null;
+                        isLocking = false;
+                    }, 480);
+                }
+            }
+        }
+
+        /* =========================================================
+         * 9. 渲染模式二：翻牌記憶模式
+         * ========================================================= */
+        function renderMemoryBoard() {
+            const grid = document.getElementById('memoryGrid');
+            grid.innerHTML = '';
+
+            // 每個貢品產生兩張牌：圖卡 + 含義卡
+            const deck = [];
+            activeItems.forEach(item => {
+                deck.push({ uid: `m-item-${item.id}`, pairId: item.id, kind: 'item', data: item });
+                deck.push({ uid: `m-mean-${item.id}`, pairId: item.id, kind: 'meaning', data: item });
+            });
+            memoryCards = shuffle(deck);
+
+            memoryCards.forEach(cardObj => {
+                const c = COUNTRIES[cardObj.data.country];
+                const wrapper = document.createElement('div');
+                wrapper.id = cardObj.uid;
+                wrapper.className = 'memory-card-wrapper h-36 sm:h-40 cursor-pointer select-none';
+
+                const frontContent = cardObj.kind === 'item'
+                    ? `
+                        <span class="absolute top-1.5 left-2 text-xs font-bold">${c.flag}</span>
+                        <div class="w-16 h-16 sm:w-20 sm:h-20">${SVG_ICONS[cardObj.data.icon]}</div>
+                        <div class="text-sm sm:text-base font-black text-ink">${cardObj.data.name}</div>
+                    `
+                    : `
+                        <span class="absolute top-1.5 left-2 text-xs font-bold">${c.flag}</span>
+                        <span class="text-[11px] font-bold text-jade bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full mb-1">文化含義</span>
+                        <div class="text-sm sm:text-base font-bold text-ink leading-snug px-2">${cardObj.data.meaning}</div>
+                    `;
+
+                wrapper.innerHTML = `
+                    <div class="memory-card-inner">
+                        <!-- 牌背 -->
+                        <div class="memory-face memory-back border-2 border-amber-300 shadow-md flex flex-col items-center justify-center text-amber-100">
+                            <span class="text-2xl mb-1">🏮</span>
+                            <span class="text-xs font-bold tracking-widest opacity-90">點擊翻牌</span>
+                        </div>
+                        <!-- 牌面 -->
+                        <div class="memory-face memory-front bg-white border-2 border-amber-300 shadow-md flex flex-col items-center justify-center text-center p-2 relative">
+                            <span class="match-check hidden absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-jade text-white text-[11px] font-black flex items-center justify-center">✓</span>
+                            ${frontContent}
+                        </div>
+                    </div>
+                `;
+                wrapper.onclick = () => onMemoryCardClick(cardObj);
+                grid.appendChild(wrapper);
+            });
+        }
+
+        function onMemoryCardClick(cardObj) {
+            if (isLocking || matchedIds.has(cardObj.pairId)) return;
+            const el = document.getElementById(cardObj.uid);
+            if (el.classList.contains('flipped')) return;
+
+            startTimerIfNeeded();
+            playSoundClick();
+            el.classList.add('flipped');
+            flippedCards.push({ obj: cardObj, el });
+
+            if (flippedCards.length === 2) {
+                isLocking = true;
+                attempts++;
+                const [c1, c2] = flippedCards;
+
+                if (c1.obj.pairId === c2.obj.pairId && c1.obj.kind !== c2.obj.kind) {
+                    // 成功配對
+                    const data = c1.obj.data;
+                    matchedIds.add(data.id);
+                    playSoundMatch();
+
+                    c1.el.classList.add('matched');
+                    c2.el.classList.add('matched');
+                    c1.el.querySelector('.match-check').classList.remove('hidden');
+                    c2.el.querySelector('.match-check').classList.remove('hidden');
+                    c1.el.querySelector('.memory-front').classList.add('!bg-emerald-50', '!border-jade');
+                    c2.el.querySelector('.memory-front').classList.add('!bg-emerald-50', '!border-jade');
+
+                    showTrivia('✨', `<strong>${COUNTRIES[data.country].flag} ${data.name} ↔ ${data.meaning}</strong>：${data.trivia}`);
+
+                    flippedCards = [];
+                    isLocking = false;
+                    updateStatusUI();
+                    checkVictory();
+                } else {
+                    // 配對失敗，稍後蓋回
+                    playSoundWrong();
+                    updateStatusUI();
+                    setTimeout(() => {
+                        c1.el.classList.remove('flipped');
+                        c2.el.classList.remove('flipped');
+                        flippedCards = [];
+                        isLocking = false;
+                    }, 900);
+                }
+            }
+        }
+
+        /* =========================================================
+         * 10. 勝利結算、複習圖鑑與彩帶動畫
+         * ========================================================= */
+        function checkVictory() {
+            if (matchedIds.size === activeItems.length) {
+                stopTimer();
+                playSoundVictory();
+                launchConfetti();
+
+                const accuracy = attempts > 0 ? Math.round((activeItems.length / attempts) * 100) : 100;
+                document.getElementById('finalTime').textContent = formatTime(timerSeconds);
+                document.getElementById('finalAccuracy').textContent = `${accuracy}%`;
+                document.getElementById('finalAttempts').textContent = `${attempts} 次`;
+
+                const levelName = currentLevel === 'all' ? '全部綜合關卡' : `${COUNTRIES[currentLevel].flag} ${COUNTRIES[currentLevel].name}關卡`;
+                document.getElementById('victorySubtitle').textContent = `你已完成「${levelName}」，以下是本次貢品文化複習圖鑑：`;
+
+                // 產生完整複習圖鑑
+                const gallery = document.getElementById('reviewGallery');
+                gallery.innerHTML = '';
+                activeItems.forEach(item => {
+                    const c = COUNTRIES[item.country];
+                    const card = document.createElement('div');
+                    card.className = 'bg-white rounded-2xl p-3 border-2 border-amber-200 flex items-center gap-3 shadow-sm';
+                    card.innerHTML = `
+                        <div class="w-16 h-16 shrink-0">${SVG_ICONS[item.icon]}</div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-xs font-bold px-1.5 py-0.5 rounded-full border ${c.badgeClass}">${c.flag}</span>
+                                <span class="font-black text-ink text-sm sm:text-base">${item.name}</span>
+                            </div>
+                            <div class="text-xs sm:text-sm font-bold text-jade mt-0.5">含義：${item.meaning}</div>
+                            <p class="text-[11px] text-stone-500 mt-1 leading-snug">${item.trivia}</p>
+                        </div>
+                    `;
+                    gallery.appendChild(card);
+                });
+
+                // 下一關按鈕
+                const nextBtn = document.getElementById('nextLevelBtn');
+                const idx = LEVEL_ORDER.indexOf(currentLevel);
+                if (idx < LEVEL_ORDER.length - 1) {
+                    const nextLv = LEVEL_ORDER[idx + 1];
+                    nextBtn.classList.remove('hidden');
+                    nextBtn.innerHTML = nextLv === 'all'
+                        ? '<span>🌏</span> 挑戰全部綜合'
+                        : `<span>${COUNTRIES[nextLv].flag}</span> 挑戰${COUNTRIES[nextLv].name}`;
+                } else {
+                    nextBtn.classList.add('hidden');
+                }
+
+                setTimeout(() => {
+                    const modal = document.getElementById('victoryModal');
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                }, 420);
+            }
+        }
+
+        function closeVictoryModal() {
+            const modal = document.getElementById('victoryModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function playNextLevel() {
+            const idx = LEVEL_ORDER.indexOf(currentLevel);
+            if (idx < LEVEL_ORDER.length - 1) {
+                closeVictoryModal();
+                selectLevel(LEVEL_ORDER[idx + 1]);
+            }
+        }
+
+        /* 彩帶粒子效果 */
+        function launchConfetti() {
+            const canvas = document.getElementById('confettiCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ['#C84B31', '#D4A017', '#2D6A4F', '#F472B6', '#38BDF8', '#FACC15'];
+            const pieces = Array.from({ length: 110 }, () => ({
+                x: Math.random() * canvas.width,
+                y: -20 - Math.random() * 180,
+                w: 8 + Math.random() * 6,
+                h: 5 + Math.random() * 5,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                vx: (Math.random() - 0.5) * 4,
+                vy: 3 + Math.random() * 4.5,
+                rot: Math.random() * 360,
+                vrot: (Math.random() - 0.5) * 10
+            }));
+
+            let frame = 0;
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                pieces.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.rot += p.vrot;
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.rot * Math.PI) / 180);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    ctx.restore();
+                });
+                frame++;
+                if (frame < 160) {
+                    requestAnimationFrame(draw);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+            draw();
+        }
+
+        // 啟動遊戲
+        window.onload = function () {
+            updateTabsUI();
+            restartGame();
+        };
+    </script>
+</body>
+</html>
